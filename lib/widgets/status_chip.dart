@@ -33,18 +33,22 @@ class StatusChip extends StatelessWidget {
       Tone.danger => (const Color(0xFFFEE2E2), const Color(0xFFB91C1C)),
       Tone.neutral => (const Color(0xFFF1F5F9), const Color(0xFF475569)),
     };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(100),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: foreground,
-          fontSize: 11.5,
-          fontWeight: FontWeight.w600,
+    return SizedBox(
+      width: 80,
+      height: 24,
+      child: Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(100),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: foreground,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );

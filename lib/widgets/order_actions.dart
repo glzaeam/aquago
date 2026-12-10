@@ -80,11 +80,14 @@ class _OrderActionsState extends State<OrderActions> {
     }
 
     if (actions.isNotEmpty) {
-      return Wrap(
-        alignment: WrapAlignment.end,
-        spacing: 8,
-        runSpacing: 8,
-        children: actions,
+      return Align(
+        alignment: Alignment.centerRight,
+        child: Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 8,
+          runSpacing: 8,
+          children: actions,
+        ),
       );
     }
     if (order.status == OrderStatus.outForDelivery) {
@@ -155,10 +158,20 @@ Future<void> showRankedRiderPicker(BuildContext context, Order order) {
                   maxHeight: MediaQuery.sizeOf(context).height * 0.78,
                 ),
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  padding: const EdgeInsets.fromLTRB(
+                    12,
+                    0,
+                    12,
+                    12,
+                  ),
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                      padding: const EdgeInsets.fromLTRB(
+                        8,
+                        0,
+                        8,
+                        8,
+                      ),
                       child: Text('Assign a rider', style: sheetContext.tBig),
                     ),
                     for (final suggestion in suggestions)
@@ -439,7 +452,9 @@ class _SmallButton extends StatelessWidget {
               backgroundColor: color,
               minimumSize: size,
               shape: shape,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14,
+              ),
               textStyle: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -454,7 +469,9 @@ class _SmallButton extends StatelessWidget {
               side: BorderSide(color: color),
               minimumSize: size,
               shape: shape,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14,
+              ),
               textStyle: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
