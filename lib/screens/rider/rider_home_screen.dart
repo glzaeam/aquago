@@ -15,6 +15,7 @@ import '../../services/user_settings_service.dart';
 import '../../widgets/store_stream_state.dart';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import '../../services/live_tracking_service.dart';
 
 class RiderHomeScreen extends StatelessWidget {
   const RiderHomeScreen({super.key});
@@ -60,6 +61,34 @@ class RiderHomeScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             children: [
+              AnimatedBuilder(
+                animation: LiveTrackingService.instance,
+                builder: (context, _) {
+                  final tracking = LiveTrackingService.instance;
+                  return AppCard(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            tracking.sharingEnabled && tracking.sharingCount > 0
+                                ? 'Sharing live location for ${tracking.sharingCount} deliveries'
+                                : 'Location is off: customers cannot see where you are',
+                            style: context.tBody,
+                          ),
+                        ),
+                        if (!tracking.sharingEnabled)
+                          TextButton(
+                            onPressed: () async {
+                              await tracking.enable();
+                            },
+                            child: const Text('Enable'),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 12),
               Align(
                 alignment: Alignment.centerRight,
                 child: ActionChip(

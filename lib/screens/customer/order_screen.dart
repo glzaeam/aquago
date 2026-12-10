@@ -22,8 +22,10 @@ import '../../services/address_service.dart';
 import '../../models/settings_validators.dart';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../models/saved_address.dart';
+import 'map_picker_screen.dart';
 
 class OrderScreen extends StatefulWidget {
   const OrderScreen({super.key, this.initialProduct, this.initialQty = 2});
@@ -45,6 +47,7 @@ class _OrderScreenState extends State<OrderScreen> {
   PaymentMethod _payment = PaymentMethod.cash;
   bool _saveAddress = false;
   bool _submitting = false;
+  LatLng? _deliveryPin;
 
   @override
   void initState() {
@@ -115,6 +118,8 @@ class _OrderScreenState extends State<OrderScreen> {
             uid: uid,
             label: 'Other',
             address: _address.text,
+            latitude: _deliveryPin?.latitude,
+            longitude: _deliveryPin?.longitude,
           );
         } catch (error) {
           if (!mounted) return;
@@ -133,6 +138,8 @@ class _OrderScreenState extends State<OrderScreen> {
         schedule: '$selectedDayLabel, $selectedSlot',
         payment: _payment,
         scheduledStart: scheduledStart,
+        deliveryLat: _deliveryPin?.latitude,
+        deliveryLng: _deliveryPin?.longitude,
       );
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
@@ -233,8 +240,14 @@ class _OrderScreenState extends State<OrderScreen> {
                         ChoiceChip(
                           label: Text(address.label),
                           selected: _address.text == address.address,
-                          onSelected: (_) =>
-                              setState(() => _address.text = address.address),
+                          onSelected: (_) => setState(() {
+                            _address.text = address.address;
+                            _deliveryPin =
+                                address.latitude != null &&
+                                    address.longitude != null
+                                ? LatLng(address.latitude!, address.longitude!)
+                                : null;
+                          }),
                         ),
                     ],
                   );
@@ -247,6 +260,41 @@ class _OrderScreenState extends State<OrderScreen> {
             controller: _address,
             prefixIcon: LucideIcons.mapPin,
             textInputAction: TextInputAction.done,
+          ),
+          const SizedBox(height: 12),
+          AppCard(
+            child: Row(
+              children: [
+                const Icon(LucideIcons.mapPin),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _deliveryPin == null
+                        ? 'Optional, helps the rider find you'
+                        : 'Pin added',
+                    style: context.tBody,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    final result = await Navigator.of(context).push<LatLng>(
+                      MaterialPageRoute(
+                        builder: (_) => MapPickerScreen(initial: _deliveryPin),
+                      ),
+                    );
+                    if (result != null && mounted) {
+                      setState(() => _deliveryPin = result);
+                    }
+                  },
+                  child: Text(_deliveryPin == null ? 'Pin location' : 'Change'),
+                ),
+                if (_deliveryPin != null)
+                  TextButton(
+                    onPressed: () => setState(() => _deliveryPin = null),
+                    child: const Text('Remove'),
+                  ),
+              ],
+            ),
           ),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,

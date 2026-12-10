@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'product.dart';
 
 enum PaymentMethod { cash, gcash }
@@ -131,6 +133,8 @@ class Order {
     String? riderUid,
     this.lat,
     this.lng,
+    this.deliveryLat,
+    this.deliveryLng,
     int? unitPrice,
     int? deliveryFee,
   }) : customerId = customerUid ?? customerId,
@@ -166,6 +170,11 @@ class Order {
   /// Geographic coordinates of the delivery address.
   double? lat;
   double? lng;
+  double? deliveryLat;
+  double? deliveryLng;
+
+  bool get hasDeliveryPin =>
+      deliveryLat != null && deliveryLng != null;
 
   /// Compatibility aliases for Firestore-style field names.
   String? get customerUid => customerId;
@@ -224,6 +233,8 @@ class Order {
     'proof': proof?.toJson(),
     if (lat != null) 'lat': lat,
     if (lng != null) 'lng': lng,
+    if (deliveryLat != null) 'deliveryLat': deliveryLat,
+    if (deliveryLng != null) 'deliveryLng': deliveryLng,
     'timeline': timeline.map(
       (k, v) => MapEntry(k.toJson(), v.toIso8601String()),
     ),
@@ -253,6 +264,8 @@ class Order {
     if (proof != null) 'proof': proof!.toMap(),
     if (lat != null) 'lat': lat,
     if (lng != null) 'lng': lng,
+    if (deliveryLat != null && deliveryLng != null)
+      'deliveryLocation': GeoPoint(deliveryLat!, deliveryLng!),
   };
 
   factory Order.fromJson(Map<String, dynamic> json) => Order.fromMap(json);
@@ -266,6 +279,8 @@ class Order {
         ? kProducts[productIndex]
         : Product.fromJson(oldProduct ?? const {});
     final quantity = (json['quantity'] as num?)?.toInt() ?? 1;
+    final deliveryLocation = json['deliveryLocation'];
+    final deliveryGeo = deliveryLocation is GeoPoint ? deliveryLocation : null;
     final order = Order(
       id: (json['id'] as String?) ?? '',
       customerName: (json['customerName'] as String?) ?? '',
@@ -288,6 +303,12 @@ class Order {
           : null,
       lat: (json['lat'] as num?)?.toDouble(),
       lng: (json['lng'] as num?)?.toDouble(),
+      deliveryLat: deliveryGeo?.latitude ??
+          (json['deliveryLat'] as num?)?.toDouble() ??
+          (json['lat'] as num?)?.toDouble(),
+      deliveryLng: deliveryGeo?.longitude ??
+          (json['deliveryLng'] as num?)?.toDouble() ??
+          (json['lng'] as num?)?.toDouble(),
       unitPrice: (json['unitPrice'] as num?)?.toInt() ?? product.price,
       deliveryFee: (json['deliveryFee'] as num?)?.toInt(),
     );
@@ -327,6 +348,8 @@ class Order {
     proof = other.proof;
     lat = other.lat;
     lng = other.lng;
+    deliveryLat = other.deliveryLat;
+    deliveryLng = other.deliveryLng;
     timeline
       ..clear()
       ..addAll(other.timeline);

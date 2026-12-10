@@ -25,7 +25,8 @@ The document ID is the human-readable order number, such as `AG-0001`.
 | `notes` | string | Delivery instructions. |
 | `timeline` | map | Status names mapped to their Timestamp. |
 | `proof` | map, optional | `receivedBy`, `deliveredAt`, `cashCollected`, `gallonsReturned`, `note`, and `hasPhoto`. |
-| `lat`, `lng` | number, optional | Delivery coordinates, when available. |
+| `lat`, `lng` | number, optional | Legacy delivery/profile coordinates, when available. |
+| `deliveryLocation` | GeoPoint, optional | Precise customer delivery pin. |
 | `riderLocation` | map, optional | Rider location update allowed by the proposed rules. |
 
 The app subscribes customers and riders to their own orders and owners to the
@@ -35,6 +36,18 @@ orders; owners manage lifecycle transitions and assignments; assigned riders
 can start or complete deliveries.
 `scheduledStart` is optional so existing documents remain readable; urgency
 sorting falls back to `createdAt`.
+
+## `liveLocations/{orderId}`
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `riderUid` | string | Rider who is sharing the location. |
+| `location` | GeoPoint | Latest foreground rider position. |
+| `updatedAt` | server Timestamp | Latest write time. |
+| `accuracy` | number, optional | Geolocator position accuracy in meters. |
+
+The document exists only while its order is `outForDelivery`. Riders delete it
+after completion/cancellation and on logout.
 
 ## `proofs/{orderId}`
 
@@ -135,6 +148,7 @@ All signed-in app users read the station settings; only owners write them.
 | `products` | list | Catalogue-indexed entries with `price` and `available`. |
 | `deliveryFee` | integer | Standard delivery fee. |
 | `freeDeliveryMinGallons` | integer | Quantity threshold for free delivery. |
+| `latitude`, `longitude` | number, optional | Station pin coordinates. |
 
 The checked-in security file is a proposal only:
 [`firestore.rules.proposed`](../firestore.rules.proposed). Deploying or testing

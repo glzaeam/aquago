@@ -30,6 +30,8 @@ class AddressService {
     required String uid,
     required String label,
     required String address,
+    double? latitude,
+    double? longitude,
   }) async {
     if (!_valid(label, address)) {
       throw const AddressException('Enter a label and delivery address.');
@@ -51,13 +53,15 @@ class AddressService {
         address: address.trim(),
         isDefault: makeDefault,
         createdAt: DateTime.now(),
+        latitude: latitude,
+        longitude: longitude,
       ).toJson(),
     );
     if (makeDefault) {
       batch.update(_db.collection('users').doc(uid), {
         'address': address.trim(),
-        'lat': null,
-        'lng': null,
+        'lat': latitude,
+        'lng': longitude,
       });
     }
     await batch.commit();
@@ -74,10 +78,14 @@ class AddressService {
     batch.update(_addresses(uid).doc(address.id), {
       'label': address.label,
       'address': address.address.trim(),
+      'latitude': address.latitude,
+      'longitude': address.longitude,
     });
     if (address.isDefault) {
       batch.update(_db.collection('users').doc(uid), {
         'address': address.address.trim(),
+        'lat': address.latitude,
+        'lng': address.longitude,
       });
     }
     await batch.commit();
@@ -87,14 +95,22 @@ class AddressService {
     final snapshot = await _addresses(uid).get();
     final batch = _db.batch();
     String defaultAddress = '';
+    double? defaultLat;
+    double? defaultLng;
     for (final doc in snapshot.docs) {
       final isDefault = doc.id == addressId;
       batch.update(doc.reference, {'isDefault': isDefault});
       if (isDefault) {
         defaultAddress = (doc.data()['address'] as String?) ?? '';
+        defaultLat = (doc.data()['latitude'] as num?)?.toDouble();
+        defaultLng = (doc.data()['longitude'] as num?)?.toDouble();
       }
     }
-    batch.update(_db.collection('users').doc(uid), {'address': defaultAddress});
+    batch.update(_db.collection('users').doc(uid), {
+      'address': defaultAddress,
+      'lat': defaultLat,
+      'lng': defaultLng,
+    });
     await batch.commit();
   }
 
@@ -115,6 +131,8 @@ class AddressService {
       batch.update(promoted.reference, {'isDefault': true});
       batch.update(_db.collection('users').doc(uid), {
         'address': (promoted.data()['address'] as String?) ?? '',
+        'lat': (promoted.data()['latitude'] as num?)?.toDouble(),
+        'lng': (promoted.data()['longitude'] as num?)?.toDouble(),
       });
     } else if (remaining.isEmpty) {
       batch.update(_db.collection('users').doc(uid), {'address': ''});

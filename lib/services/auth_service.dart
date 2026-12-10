@@ -134,7 +134,7 @@ class AuthService {
   }
 }
 
-/// A human-readable authentication error.
+/// Authentication error.
 class AuthException implements Exception {
   const AuthException(this.message);
 

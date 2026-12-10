@@ -118,6 +118,9 @@ service cloud.firestore {
             && request.resource.data.customerUid == request.auth.uid
             && request.resource.data.status == 'pending'
             && request.resource.data.id == orderId
+            // Optional precise delivery pin.
+            && (request.resource.data.get('deliveryLocation', null) == null
+                || request.resource.data.deliveryLocation is latlng)
             && request.resource.data.quantity is number
             && request.resource.data.quantity > 0
             && request.resource.data.unitPrice is number
@@ -204,6 +207,32 @@ service cloud.firestore {
           )
           && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['riderUid', 'rider']);
+    }
+
+    // Live rider locations are isolated from order listeners.
+    match /liveLocations/{orderId} {
+      function liveOrder() {
+        return get(/databases/$(database)/documents/orders/$(orderId)).data;
+      }
+
+      allow read: if signedIn()
+          && (isOwner()
+              || liveOrder().customerUid == request.auth.uid
+              || liveOrder().riderUid == request.auth.uid);
+      allow create, update: if isRider()
+          && liveOrder().riderUid == request.auth.uid
+          && liveOrder().status == 'outForDelivery'
+          && request.resource.data.riderUid == request.auth.uid
+          && request.resource.data.location is latlng
+          && request.resource.data.keys().hasOnly([
+            'riderUid',
+            'location',
+            'updatedAt',
+            'accuracy'
+          ]);
+      allow delete: if isOwner()
+          || (isRider()
+              && liveOrder().riderUid == request.auth.uid);
     }
 
     match /proofs/{orderId} {

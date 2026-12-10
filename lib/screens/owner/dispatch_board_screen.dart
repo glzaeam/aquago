@@ -18,6 +18,10 @@ import '../../widgets/store_stream_state.dart';
 import '../../widgets/order_actions.dart';
 import 'order_management_screen.dart';
 import 'staff_management_screen.dart';
+import 'live_map_screen.dart';
+import 'package:latlong2/latlong.dart';
+import '../../models/geo_utils.dart';
+import '../../services/station_settings_service.dart';
 
 class DispatchBoardScreen extends StatefulWidget {
   const DispatchBoardScreen({super.key});
@@ -34,7 +38,20 @@ class _DispatchBoardScreenState extends State<DispatchBoardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Dispatch board')),
+      appBar: AppBar(
+        title: const Text('Dispatch board'),
+        actions: [
+          IconButton(
+            tooltip: 'Live map',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const LiveMapScreen(),
+              ),
+            ),
+            icon: const Icon(LucideIcons.map),
+          ),
+        ],
+      ),
       body: StreamBuilder<List<UserProfile>>(
         key: ValueKey(_riderStreamKey),
         stream: StaffService.instance.riders(),
@@ -70,6 +87,14 @@ class _DispatchBoardScreenState extends State<DispatchBoardScreen> {
               final pendingCount = orders
                   .where((order) => order.status == OrderStatus.pending)
                   .length;
+              final nearby = nearbyGroups<Order>(
+                waiting
+                    .where((order) => order.hasDeliveryPin)
+                    .toList(growable: false),
+                1000,
+                (order) =>
+                    LatLng(order.deliveryLat!, order.deliveryLng!),
+              ).where((group) => group.length > 1).toList(growable: false);
 
               return StoreStreamState(
                 ready: store.ordersReady,
@@ -109,6 +134,20 @@ class _DispatchBoardScreenState extends State<DispatchBoardScreen> {
                       ),
                     ),
                   const SectionHeader('Waiting orders'),
+                  if (nearby.isNotEmpty)
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final group in nearby)
+                          ActionChip(
+                            label: Text(
+                              'Nearby: ${group.map((order) => order.id).join(', ')}',
+                            ),
+                            onPressed: () {},
+                          ),
+                      ],
+                    ),
                   if (waiting.isEmpty)
                     AppCard(
                       child: Text('Nothing waiting.', style: context.tBody),
@@ -340,6 +379,19 @@ class _WaitingOrderCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text('${order.quantity} containers', style: context.tBody),
           Text(order.address, style: context.tBody),
+          if (order.hasDeliveryPin &&
+              StationSettingsService.instance.settings.latitude != null &&
+              StationSettingsService.instance.settings.longitude != null)
+            Text(
+              '${formatDistance(haversineMeters(
+                LatLng(
+                  StationSettingsService.instance.settings.latitude!,
+                  StationSettingsService.instance.settings.longitude!,
+                ),
+                LatLng(order.deliveryLat!, order.deliveryLng!),
+              ))} from the station',
+              style: context.tBody,
+            ),
           Text(
             order.schedule.isEmpty
                 ? (order.scheduledStart ?? order.createdAt).toLocal().toString()

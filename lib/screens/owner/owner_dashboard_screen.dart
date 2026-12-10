@@ -17,6 +17,7 @@ import '../shared/order_detail_screen.dart';
 import 'dispatch_board_screen.dart';
 import 'delivery_management_screen.dart';
 import 'gallon_tracking_screen.dart';
+import 'live_map_screen.dart';
 
 class OwnerDashboardScreen extends StatelessWidget {
   const OwnerDashboardScreen({super.key});
@@ -133,6 +134,15 @@ class OwnerDashboardScreen extends StatelessWidget {
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => const DispatchBoardScreen(),
+                      ),
+                    ),
+                  ),
+                  _QuickAction(
+                    icon: LucideIcons.map,
+                    label: 'Live map',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const LiveMapScreen(),
                       ),
                     ),
                   ),
