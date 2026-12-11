@@ -70,7 +70,24 @@ class OrderConfirmationScreen extends StatelessWidget {
                     order.deliveryFee == 0 ? 'Free' : peso(order.deliveryFee),
                   ),
                   const Divider(height: 20),
-                  InfoRow('Total', peso(order.total), bold: true),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Total',
+                          style: context.tTitle.copyWith(fontSize: 16),
+                        ),
+                      ),
+                      Text(
+                        peso(order.total),
+                        style: context.tTitle.copyWith(
+                          fontSize: 20,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
                   InfoRow('Payment', order.payment.label),
                 ],
               ),
@@ -78,7 +95,18 @@ class OrderConfirmationScreen extends StatelessWidget {
             AppCard(
               child: Row(
                 children: [
-                  const Icon(LucideIcons.clock, color: AppColors.primary),
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      LucideIcons.clock,
+                      color: AppColors.primary,
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

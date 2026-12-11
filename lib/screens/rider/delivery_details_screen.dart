@@ -75,7 +75,18 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(LucideIcons.mapPin, color: AppColors.primary),
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryLight,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(
+                        LucideIcons.mapPin,
+                        color: AppColors.primary,
+                      ),
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -105,9 +116,7 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
                       order.payment == PaymentMethod.gcash
                           ? 'Paid by GCash'
                           : 'Collect cash',
-                      order.payment == PaymentMethod.gcash
-                          ? peso(order.total)
-                          : peso(order.total),
+                      peso(order.total),
                       bold: true,
                     ),
                   ],

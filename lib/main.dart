@@ -27,7 +27,7 @@ class AquaGoApp extends StatelessWidget {
     return MaterialApp(
       title: AppStrings.appName,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
+      theme: ThemeData.light().withAquaComponents,
       home: const SplashScreen(),
     );
   }

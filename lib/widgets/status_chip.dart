@@ -33,11 +33,13 @@ class StatusChip extends StatelessWidget {
       Tone.danger => (const Color(0xFFFEE2E2), const Color(0xFFB91C1C)),
       Tone.neutral => (const Color(0xFFF1F5F9), const Color(0xFF475569)),
     };
-    return SizedBox(
-      width: 80,
-      height: 24,
+    // Sizes to its text, so long labels are not cut off.
+    return Align(
+      alignment: Alignment.centerLeft,
+      widthFactor: 1,
+      heightFactor: 1,
       child: Container(
-        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           color: background,
           borderRadius: BorderRadius.circular(100),

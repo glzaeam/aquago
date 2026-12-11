@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:aquago/widgets/stat_card.dart';
 
 void main() {
-  testWidgets('stat label sits beside its icon and value is on the right', (
+  testWidgets('stat value is on the right, with label below the icon', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -27,14 +27,13 @@ void main() {
     final label = tester.getRect(find.text('Orders today'));
     final value = tester.getRect(find.text('42'));
 
-    expect(label.left, greaterThan(icon.right));
-    expect(value.center.dx, greaterThan(label.center.dx));
+    expect(value.left, greaterThan(icon.right));
+    expect(value.center.dy, closeTo(icon.center.dy, 0.1));
+    expect(label.top, greaterThan(icon.bottom));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('stat values stay aligned when labels wrap differently', (
-    tester,
-  ) async {
+  testWidgets('values are on the right in every stat card', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -61,15 +60,15 @@ void main() {
 
     final salesValue = tester.getRect(find.text('100'));
     final pendingValue = tester.getRect(find.text('5'));
-    final valueAreas = find.byWidgetPredicate(
-      (widget) => widget is SizedBox && widget.height == 32,
+    final salesIcon = tester.getRect(find.byIcon(LucideIcons.banknote).first);
+    final pendingIcon = tester.getRect(
+      find.byIcon(LucideIcons.hourglass).first,
     );
-    final salesArea = tester.getRect(valueAreas.at(0));
-    final pendingArea = tester.getRect(valueAreas.at(1));
 
-    expect(salesValue.top, closeTo(pendingValue.top, 0.1));
-    expect(salesArea.right - salesValue.right, closeTo(0, 0.1));
-    expect(pendingArea.right - pendingValue.right, closeTo(0, 0.1));
+    expect(salesValue.left, greaterThan(salesIcon.right));
+    expect(pendingValue.left, greaterThan(pendingIcon.right));
+    expect(salesValue.center.dy, closeTo(salesIcon.center.dy, 0.1));
+    expect(pendingValue.center.dy, closeTo(pendingIcon.center.dy, 0.1));
     expect(tester.takeException(), isNull);
   });
 }

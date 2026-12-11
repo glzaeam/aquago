@@ -6,7 +6,8 @@ import '../../models/saved_address.dart';
 import '../../services/address_service.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/custom_text_field.dart';
-import '../../widgets/choice_tile.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/text_styles.dart';
 
 class SavedAddressesScreen extends StatefulWidget {
   const SavedAddressesScreen({super.key});
@@ -179,35 +180,92 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                   children: [
                     if (addresses.isEmpty)
-                      const AppCard(child: Text('No saved addresses yet.')),
+                      AppCard(
+                        child: Text(
+                          'No saved addresses yet.',
+                          style: context.tBody,
+                        ),
+                      ),
                     for (final address in addresses)
                       AppCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        onTap: () => AddressService.instance.setDefault(
+                          uid,
+                          address.id,
+                        ),
+                        child: Row(
                           children: [
-                            ChoiceTile(
-                              title: address.label,
-                              subtitle: address.address,
-                              selected: address.isDefault,
-                              onTap: () async {
-                                await AddressService.instance.setDefault(
-                                  uid,
-                                  address.id,
-                                );
-                              },
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryLight,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Icon(
+                                switch (address.label) {
+                                  'Home' => LucideIcons.house,
+                                  'Work' => LucideIcons.briefcase,
+                                  _ => LucideIcons.mapPin,
+                                },
+                                color: AppColors.primary,
+                              ),
                             ),
-                            Row(
-                              children: [
-                                TextButton(
-                                  onPressed: () =>
-                                      _addOrEdit(existing: address),
-                                  child: const Text('Edit'),
-                                ),
-                                TextButton(
-                                  onPressed: () => _delete(address),
-                                  child: const Text('Delete'),
-                                ),
-                              ],
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text(address.label, style: context.tTitle),
+                                      if (address.isDefault) ...[
+                                        const SizedBox(width: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFDCFCE7),
+                                            borderRadius:
+                                                BorderRadius.circular(20),
+                                          ),
+                                          child: Text(
+                                            'Default',
+                                            style: context.tBody.copyWith(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.success,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  Text(
+                                    address.address,
+                                    style: context.tBody.copyWith(fontSize: 12),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Edit',
+                              onPressed: () => _addOrEdit(existing: address),
+                              icon: const Icon(
+                                LucideIcons.pencil,
+                                size: 18,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Delete',
+                              onPressed: () => _delete(address),
+                              icon: const Icon(
+                                LucideIcons.trash2,
+                                size: 18,
+                                color: AppColors.errorText,
+                              ),
                             ),
                           ],
                         ),

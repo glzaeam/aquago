@@ -6,6 +6,7 @@ import '../../services/user_settings_service.dart';
 import '../../widgets/choice_tile.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
+import '../../widgets/section_header.dart';
 
 class PaymentPreferencesScreen extends StatefulWidget {
   const PaymentPreferencesScreen({super.key});
@@ -74,6 +75,7 @@ class _PaymentPreferencesScreenState extends State<PaymentPreferencesScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             children: [
+              const SectionHeader('Default payment method'),
               ChoiceTile(
                 title: 'Cash on delivery',
                 selected: _method == 'cash',
@@ -85,14 +87,14 @@ class _PaymentPreferencesScreenState extends State<PaymentPreferencesScreen> {
                 onTap: () => setState(() => _method = 'gcash'),
               ),
               if (_method == 'gcash') ...[
-                const SizedBox(height: 12),
+                const SectionHeader('GCash details'),
                 CustomTextField(
                   label: 'GCash number',
                   controller: _gcash,
                   keyboardType: TextInputType.phone,
                 ),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               CustomButton(label: 'Save', isLoading: _saving, onPressed: _save),
             ],
           );

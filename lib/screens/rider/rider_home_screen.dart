@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,15 +7,17 @@ import '../../core/theme/text_styles.dart';
 import '../../core/utils/format.dart';
 import '../../data/app_store.dart';
 import '../../models/order.dart';
+import '../../services/user_settings_service.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/initials_avatar.dart';
+import '../../widgets/quick_action.dart';
 import '../../widgets/role_shell.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/stat_card.dart';
-import 'delivery_details_screen.dart';
-import '../../services/user_settings_service.dart';
 import '../../widgets/store_stream_state.dart';
-
-import 'package:firebase_auth/firebase_auth.dart';
+import 'assigned_station_screen.dart';
+import 'delivery_details_screen.dart';
+import 'rider_contact_screen.dart';
 
 class RiderHomeScreen extends StatelessWidget {
   const RiderHomeScreen({super.key});
@@ -25,6 +28,24 @@ class RiderHomeScreen extends StatelessWidget {
         builder: (_) => DeliveryDetailsScreen(order: order),
       ),
     );
+  }
+
+  Future<void> _toggleDuty(
+    BuildContext context, {
+    required bool onDuty,
+    required bool hasActiveDelivery,
+  }) async {
+    if (onDuty && hasActiveDelivery) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Cannot go off duty while you have active deliveries.'),
+        ),
+      );
+      return;
+    }
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    await UserSettingsService.instance.setOnDuty(uid, !onDuty);
   }
 
   @override
@@ -44,8 +65,7 @@ class RiderHomeScreen extends StatelessWidget {
             .length;
         final next = assigned.isEmpty ? null : assigned.first;
         final later = assigned.skip(1).toList();
-        final profile = store.currentUserProfile;
-        final onDuty = profile?.onDuty ?? false;
+        final onDuty = store.currentUserProfile?.onDuty ?? false;
         final hasActiveDelivery = store.riderOrders.any(
           (order) =>
               order.status == OrderStatus.preparing ||
@@ -60,32 +80,16 @@ class RiderHomeScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: ActionChip(
-                  avatar: Icon(
-                    onDuty ? LucideIcons.circleCheck : LucideIcons.circle,
-                    size: 18,
-                  ),
-                  label: Text(onDuty ? 'On duty' : 'Off duty'),
-                  onPressed: () async {
-                    if (onDuty && hasActiveDelivery) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Cannot go off duty while you have active deliveries.',
-                          ),
-                        ),
-                      );
-                      return;
-                    }
-                    final uid = FirebaseAuth.instance.currentUser?.uid;
-                    if (uid == null) return;
-                    await UserSettingsService.instance.setOnDuty(uid, !onDuty);
-                  },
+              const SizedBox(height: 16),
+              _DutyCard(
+                onDuty: onDuty,
+                onChanged: (_) => _toggleDuty(
+                  context,
+                  onDuty: onDuty,
+                  hasActiveDelivery: hasActiveDelivery,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 4),
               StatGrid(
                 cards: [
                   StatCard(
@@ -110,6 +114,40 @@ class RiderHomeScreen extends StatelessWidget {
                   ),
                 ],
               ),
+              const SectionHeader('Quick actions'),
+              Row(
+                children: [
+                  QuickAction(
+                    icon: LucideIcons.truck,
+                    label: 'Deliveries',
+                    badgeCount: pending,
+                    onTap: () => RoleShell.of(context)?.goTo(1),
+                  ),
+                  QuickAction(
+                    icon: LucideIcons.history,
+                    label: 'History',
+                    onTap: () => RoleShell.of(context)?.goTo(2),
+                  ),
+                  QuickAction(
+                    icon: LucideIcons.store,
+                    label: 'Station',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AssignedStationScreen(),
+                      ),
+                    ),
+                  ),
+                  QuickAction(
+                    icon: LucideIcons.phone,
+                    label: 'Contact',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const RiderContactScreen(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
               const SectionHeader('Next stop'),
               if (next == null)
                 AppCard(
@@ -119,64 +157,7 @@ class RiderHomeScreen extends StatelessWidget {
                   ),
                 )
               else
-                Material(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(20),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => _open(context, next),
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                next.customerName,
-                                style: context.tTitle.copyWith(
-                                  color: Colors.white,
-                                  fontSize: 17,
-                                ),
-                              ),
-                              Text(
-                                next.id,
-                                style: context.tBody.copyWith(
-                                  color: AppColors.onPrimarySoft,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${next.address} · ${next.quantity} gallons',
-                            style: context.tBody.copyWith(
-                              color: AppColors.onPrimarySoft,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              'View details',
-                              style: context.tTitle.copyWith(
-                                color: AppColors.primaryDark,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+                _NextStopCard(order: next, onTap: () => _open(context, next)),
               if (later.isNotEmpty) ...[
                 SectionHeader(
                   'Later today',
@@ -188,6 +169,8 @@ class RiderHomeScreen extends StatelessWidget {
                     onTap: () => _open(context, order),
                     child: Row(
                       children: [
+                        InitialsAvatar(order.customerName),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,11 +178,14 @@ class RiderHomeScreen extends StatelessWidget {
                               Text(order.customerName, style: context.tTitle),
                               Text(
                                 '${order.address} · ${order.quantity} gallons',
-                                style: context.tBody,
+                                style: context.tBody.copyWith(fontSize: 12),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ],
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
                           order.schedule.split(', ').last,
                           style: context.tBody.copyWith(fontSize: 12),
@@ -212,6 +198,155 @@ class RiderHomeScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _DutyCard extends StatelessWidget {
+  const _DutyCard({required this.onDuty, required this.onChanged});
+
+  final bool onDuty;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: onDuty ? const Color(0xFFDCFCE7) : AppColors.primaryLight,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              onDuty ? LucideIcons.circleCheck : LucideIcons.circle,
+              color: onDuty ? AppColors.success : AppColors.primary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(onDuty ? 'On duty' : 'Off duty', style: context.tTitle),
+                Text(
+                  onDuty
+                      ? 'You can receive new deliveries.'
+                      : 'Go on duty to receive deliveries.',
+                  style: context.tBody.copyWith(fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          Switch(value: onDuty, onChanged: onChanged),
+        ],
+      ),
+    );
+  }
+}
+
+class _NextStopCard extends StatelessWidget {
+  const _NextStopCard({required this.order, required this.onTap});
+
+  final Order order;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.primary,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      order.customerName,
+                      style: context.tTitle.copyWith(
+                        color: Colors.white,
+                        fontSize: 17,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    order.id,
+                    style: context.tBody.copyWith(
+                      color: AppColors.onPrimarySoft,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              _HeroLine(LucideIcons.mapPin, order.address),
+              const SizedBox(height: 4),
+              _HeroLine(LucideIcons.package, '${order.quantity} gallons'),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Text(
+                    peso(order.total),
+                    style: context.tTitle.copyWith(
+                      color: Colors.white,
+                      fontSize: 18,
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      'View details',
+                      style: context.tTitle.copyWith(
+                        color: AppColors.primaryDark,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroLine extends StatelessWidget {
+  const _HeroLine(this.icon, this.text);
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 15, color: AppColors.onPrimarySoft),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            text,
+            style: context.tBody.copyWith(color: AppColors.onPrimarySoft),
+          ),
+        ),
+      ],
     );
   }
 }

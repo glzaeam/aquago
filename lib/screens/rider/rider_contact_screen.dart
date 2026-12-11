@@ -5,6 +5,9 @@ import '../../models/rider_vehicle.dart';
 import '../../services/user_settings_service.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/section_header.dart';
+import '../../core/theme/text_styles.dart';
 
 class RiderContactScreen extends StatefulWidget {
   const RiderContactScreen({super.key});
@@ -103,16 +106,14 @@ class _RiderContactScreenState extends State<RiderContactScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             children: [
+              const SectionHeader('Contact'),
               CustomTextField(
                 label: 'Phone',
                 controller: _phone,
                 keyboardType: TextInputType.phone,
               ),
-              const SizedBox(height: 12),
-              Text(
-                'Vehicle type',
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
+              const SectionHeader('Vehicle'),
+              Text('Vehicle type', style: context.tTitle),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -140,14 +141,24 @@ class _RiderContactScreenState extends State<RiderContactScreen> {
                 maxLength: 12,
               ),
               const SizedBox(height: 12),
-              Text(
-                profile.capacityGallons == null
-                    ? 'Capacity not set yet'
-                    : 'Capacity: ${profile.capacityGallons} 5-gallon containers',
-                style: Theme.of(context).textTheme.bodyMedium,
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      profile.capacityGallons == null
+                          ? 'Capacity not set yet'
+                          : 'Capacity: ${profile.capacityGallons} 5-gallon containers',
+                      style: context.tTitle,
+                    ),
+                    Text(
+                      'Set by the station owner',
+                      style: context.tBody.copyWith(fontSize: 12),
+                    ),
+                  ],
+                ),
               ),
-              const Text('Set by the station owner'),
-              const SizedBox(height: 12),
+              const SectionHeader('Emergency contact'),
               CustomTextField(
                 label: 'Emergency contact name',
                 controller: _emergencyName,
@@ -158,7 +169,7 @@ class _RiderContactScreenState extends State<RiderContactScreen> {
                 controller: _emergencyPhone,
                 keyboardType: TextInputType.phone,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               CustomButton(label: 'Save', isLoading: _saving, onPressed: _save),
             ],
           );

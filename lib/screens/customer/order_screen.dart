@@ -1,6 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/navigation.dart';
@@ -195,6 +196,19 @@ class _OrderScreenState extends State<OrderScreen> {
           AppCard(
             child: Row(
               children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLight,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    LucideIcons.package,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -254,12 +268,7 @@ class _OrderScreenState extends State<OrderScreen> {
             onChanged: (value) => setState(() => _saveAddress = value ?? false),
             title: const Text('Save this address'),
           ),
-          const SizedBox(height: 16),
-          Text(
-            'Preferred date and time',
-            style: context.tTitle.copyWith(fontSize: 13),
-          ),
-          const SizedBox(height: 8),
+          const SectionHeader('Date and time'),
           FilterBar(
             options: _days,
             selected: _day,
@@ -290,14 +299,30 @@ class _OrderScreenState extends State<OrderScreen> {
             selected: _payment == PaymentMethod.gcash,
             onTap: () => setState(() => _payment = PaymentMethod.gcash),
           ),
-          const SizedBox(height: 4),
+          const SectionHeader('Summary'),
           AppCard(
             child: Column(
               children: [
                 InfoRow('$_qty × ${_product.name}', peso(_subtotal)),
                 InfoRow('Delivery fee', _fee == 0 ? 'Free' : peso(_fee)),
                 const Divider(height: 20),
-                InfoRow('Total', peso(_subtotal + _fee), bold: true),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Total',
+                        style: context.tTitle.copyWith(fontSize: 16),
+                      ),
+                    ),
+                    Text(
+                      peso(_subtotal + _fee),
+                      style: context.tTitle.copyWith(
+                        fontSize: 20,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),

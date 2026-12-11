@@ -7,14 +7,16 @@ import '../../core/utils/format.dart';
 import '../../data/app_store.dart';
 import '../../models/order.dart';
 import '../../models/product.dart';
+import '../../services/station_settings_service.dart';
+import '../../services/user_settings_service.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/quick_action.dart';
 import '../../widgets/role_shell.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/status_chip.dart';
-import 'order_screen.dart';
-import '../../services/station_settings_service.dart';
-import '../../services/user_settings_service.dart';
 import '../../widgets/store_stream_state.dart';
+import 'order_screen.dart';
+import 'saved_addresses_screen.dart';
 
 class CustomerHomeScreen extends StatelessWidget {
   const CustomerHomeScreen({super.key});
@@ -34,6 +36,10 @@ class CustomerHomeScreen extends StatelessWidget {
     OrderStatus.outForDelivery => 'Arriving in about 15 minutes',
     _ => '',
   };
+
+  void _push(BuildContext context, Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,44 +73,59 @@ class CustomerHomeScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             children: [
               const SizedBox(height: 12),
-              Text(station.name, style: context.tTitle),
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(100),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
+              // Station + address
+              AppCard(
+                child: Column(
                   children: [
-                    const Icon(
-                      LucideIcons.mapPin,
-                      size: 18,
-                      color: AppColors.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        address,
-                        style: context.tBody.copyWith(
-                          color: AppColors.textPrimary,
+                    Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryLight,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            LucideIcons.store,
+                            color: AppColors.primary,
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(station.name, style: context.tTitle),
+                        ),
+                        StatusChip(
+                          open ? 'Open now' : 'Closed',
+                          tone: open ? Tone.success : Tone.neutral,
+                        ),
+                      ],
                     ),
-                    const Icon(LucideIcons.chevronDown, size: 20),
+                    const Divider(height: 24),
+                    Row(
+                      children: [
+                        const Icon(
+                          LucideIcons.mapPin,
+                          size: 18,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            address,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.tBody.copyWith(
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
-              StatusChip(
-                open ? 'Open now' : 'Closed',
-                tone: open ? Tone.success : Tone.neutral,
-              ),
-              const SizedBox(height: 16),
+              // Offer banner
               Container(
                 clipBehavior: Clip.antiAlias,
                 padding: const EdgeInsets.all(18),
@@ -146,93 +167,53 @@ class CustomerHomeScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 14),
-                        FilledButton(
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const OrderScreen(),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: FilledButton(
+                            onPressed: () =>
+                                _push(context, const OrderScreen()),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: AppColors.primaryDark,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
+                            child: const Text('Order now'),
                           ),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: AppColors.primaryDark,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: const Text('Order now'),
                         ),
                       ],
                     ),
                   ],
                 ),
               ),
-              const SectionHeader('Quick order'),
-              for (var i = 0; i < kProducts.length; i++)
-                if (StationSettingsService
-                    .instance
-                    .settings
-                    .products[i]
-                    .available)
-                  AppCard(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => OrderScreen(
-                          initialProduct: kProducts[i].copyWith(
-                            price: StationSettingsService
-                                .instance
-                                .settings
-                                .products[i]
-                                .price,
-                          ),
-                        ),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: const BoxDecoration(
-                            color: AppColors.primaryLight,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            kProducts[i].icon,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(kProducts[i].name, style: context.tTitle),
-                              Text(
-                                kProducts[i].description,
-                                style: context.tBody,
-                              ),
-                            ],
-                          ),
-                        ),
-                        Text(
-                          peso(
-                            StationSettingsService
-                                .instance
-                                .settings
-                                .products[i]
-                                .price,
-                          ),
-                          style: context.tTitle,
-                        ),
-                        const SizedBox(width: 8),
-                        const Icon(
-                          LucideIcons.circlePlus,
-                          color: AppColors.primary,
-                        ),
-                      ],
-                    ),
+              // Quick actions
+              const SectionHeader('Quick actions'),
+              Row(
+                children: [
+                  QuickAction(
+                    icon: LucideIcons.droplet,
+                    label: 'Order',
+                    onTap: () => _push(context, const OrderScreen()),
                   ),
+                  QuickAction(
+                    icon: LucideIcons.mapPin,
+                    label: 'Track',
+                    onTap: () => RoleShell.of(context)?.goTo(2),
+                  ),
+                  QuickAction(
+                    icon: LucideIcons.receiptText,
+                    label: 'Orders',
+                    onTap: () => RoleShell.of(context)?.goTo(1),
+                  ),
+                  QuickAction(
+                    icon: LucideIcons.house,
+                    label: 'Addresses',
+                    onTap: () => _push(context, const SavedAddressesScreen()),
+                  ),
+                ],
+              ),
+              // Active order
               if (current != null && current.isActive) ...[
                 const SectionHeader('Active order'),
                 AppCard(
@@ -265,6 +246,62 @@ class CustomerHomeScreen extends StatelessWidget {
                   ),
                 ),
               ],
+              // Quick order
+              const SectionHeader('Quick order'),
+              for (var i = 0; i < kProducts.length; i++)
+                if (station.products[i].available)
+                  AppCard(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    onTap: () => _push(
+                      context,
+                      OrderScreen(
+                        initialProduct: kProducts[i].copyWith(
+                          price: station.products[i].price,
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryLight,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(
+                            kProducts[i].icon,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(kProducts[i].name, style: context.tTitle),
+                              Text(
+                                kProducts[i].description,
+                                style: context.tBody.copyWith(fontSize: 12),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          peso(station.products[i].price),
+                          style: context.tTitle.copyWith(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(
+                          LucideIcons.circlePlus,
+                          color: AppColors.primary,
+                        ),
+                      ],
+                    ),
+                  ),
+              // Recent
               if (recent.isNotEmpty) ...[
                 SectionHeader(
                   'Recent orders',
@@ -275,6 +312,19 @@ class CustomerHomeScreen extends StatelessWidget {
                   AppCard(
                     child: Row(
                       children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryLight,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            LucideIcons.receiptText,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -282,12 +332,17 @@ class CustomerHomeScreen extends StatelessWidget {
                               Text(order.itemLabel, style: context.tTitle),
                               Text(
                                 '${dayLabel(order.createdAt)} · ${order.status.label}',
-                                style: context.tBody,
+                                style: context.tBody.copyWith(fontSize: 12),
                               ),
                             ],
                           ),
                         ),
-                        Text(peso(order.total), style: context.tTitle),
+                        Text(
+                          peso(order.total),
+                          style: context.tTitle.copyWith(
+                            color: AppColors.primary,
+                          ),
+                        ),
                       ],
                     ),
                   ),

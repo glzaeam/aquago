@@ -1,6 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/navigation.dart';
@@ -9,9 +10,11 @@ import '../../models/order.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/info_row.dart';
+import '../../widgets/initials_avatar.dart';
 import '../../widgets/order_actions.dart';
 import '../../widgets/order_timeline.dart';
 import '../../widgets/proof_photo.dart';
+import '../../widgets/section_header.dart';
 import '../../widgets/status_chip.dart';
 
 /// Shared by all roles. The owner sees action buttons (ownerMode: true).
@@ -36,9 +39,12 @@ class OrderDetailScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
+              // Customer
               AppCard(
                 child: Row(
                   children: [
+                    InitialsAvatar(order.customerName),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -47,7 +53,21 @@ class OrderDetailScreen extends StatelessWidget {
                             order.customerName,
                             style: context.tTitle.copyWith(fontSize: 16),
                           ),
-                          Text(order.phone, style: context.tBody),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              const Icon(
+                                LucideIcons.phone,
+                                size: 13,
+                                color: AppColors.textSecondary,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                order.phone,
+                                style: context.tBody.copyWith(fontSize: 12),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
@@ -55,16 +75,13 @@ class OrderDetailScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Progress', style: context.tTitle),
-                    const SizedBox(height: 14),
-                    OrderTimeline(order: order),
-                  ],
-                ),
-              ),
+
+              // Progress
+              const SectionHeader('Progress'),
+              AppCard(child: OrderTimeline(order: order)),
+
+              // Summary
+              const SectionHeader('Order summary'),
               AppCard(
                 child: Column(
                   children: [
@@ -73,8 +90,25 @@ class OrderDetailScreen extends StatelessWidget {
                       'Delivery fee',
                       order.deliveryFee == 0 ? 'Free' : peso(order.deliveryFee),
                     ),
-                    const Divider(height: 20),
-                    InfoRow('Total', peso(order.total), bold: true),
+                    const Divider(height: 24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Total',
+                            style: context.tTitle.copyWith(fontSize: 16),
+                          ),
+                        ),
+                        Text(
+                          peso(order.total),
+                          style: context.tTitle.copyWith(
+                            fontSize: 20,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
                     InfoRow('Payment', order.payment.label),
                     InfoRow('Schedule', order.schedule),
                     if (ownerMode)
@@ -82,36 +116,46 @@ class OrderDetailScreen extends StatelessWidget {
                   ],
                 ),
               ),
+
+              // Address
+              const SectionHeader('Delivery address'),
               AppCard(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Delivery address', style: context.tTitle),
-                    const SizedBox(height: 2),
-                    Text(order.address, style: context.tBody),
+                    _IconBlock(
+                      icon: LucideIcons.mapPin,
+                      title: 'Address',
+                      text: order.address,
+                    ),
                     if (order.notes.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Text('Instructions', style: context.tTitle),
-                      const SizedBox(height: 2),
-                      Text(order.notes, style: context.tBody),
+                      const Divider(height: 24),
+                      _IconBlock(
+                        icon: LucideIcons.stickyNote,
+                        title: 'Instructions',
+                        text: order.notes,
+                      ),
                     ],
                   ],
                 ),
               ),
-              if (proof != null)
+
+              // Proof
+              if (proof != null) ...[
+                const SectionHeader('Proof of delivery'),
                 AppCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Proof of delivery', style: context.tTitle),
-                      const SizedBox(height: 10),
-                      ProofPhoto(
-                        proof: proof,
-                        orderId: order.id,
-                        stamp:
-                            '${dayTimeLabel(proof.deliveredAt)} · ${order.address}',
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: ProofPhoto(
+                          proof: proof,
+                          orderId: order.id,
+                          stamp:
+                              '${dayTimeLabel(proof.deliveredAt)} · ${order.address}',
+                        ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
                       InfoRow('Received by', proof.receivedBy),
                       InfoRow('Delivered by', order.rider ?? 'Station staff'),
                       InfoRow('Delivered at', dayTimeLabel(proof.deliveredAt)),
@@ -131,6 +175,8 @@ class OrderDetailScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+              ],
+
               if (!ownerMode) CustomerCancelOrderButton(order: order),
               if (ownerMode && order.isActive) OrderActions(order: order),
               if (ownerMode && order.status == OrderStatus.delivered)
@@ -147,6 +193,48 @@ class OrderDetailScreen extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// Icon tile with a title and text, same style as the rider screens.
+class _IconBlock extends StatelessWidget {
+  const _IconBlock({
+    required this.icon,
+    required this.title,
+    required this.text,
+  });
+
+  final IconData icon;
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: AppColors.primaryLight,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, size: 20, color: AppColors.primary),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: context.tBody.copyWith(fontSize: 12)),
+              const SizedBox(height: 2),
+              Text(text, style: context.tTitle.copyWith(fontSize: 14)),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

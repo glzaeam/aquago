@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -45,79 +46,117 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           onRetry: store.retryOrders,
           errorLabel: 'Could not load your orders.',
           child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          children: [
-            const PageTitle('My orders'),
-            FilterBar(
-              options: _filters,
-              selected: _filter,
-              onChanged: (i) => setState(() => _filter = i),
-            ),
-            const SizedBox(height: 16),
-            if (orders.isEmpty)
-              AppCard(child: Text('No orders here yet.', style: context.tBody)),
-            for (final order in orders)
-              AppCard(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => OrderDetailScreen(order: order),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          order.itemLabel,
-                          style: context.tTitle.copyWith(fontSize: 15),
-                        ),
-                        StatusChip.forOrder(order.status),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${order.id} · ${dayLabel(order.createdAt)}',
-                      style: context.tBody,
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          peso(order.total),
-                          style: context.tTitle.copyWith(fontSize: 16),
-                        ),
-                        if (!order.isActive)
-                          OutlinedButton(
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => OrderScreen(
-                                  initialProduct: order.product,
-                                  initialQty: order.quantity,
-                                ),
-                              ),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.primary,
-                              side: const BorderSide(color: AppColors.primary),
-                              minimumSize: const Size(0, 36),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                            child: const Text('Reorder'),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            children: [
+              const PageTitle('My orders'),
+              FilterBar(
+                options: _filters,
+                selected: _filter,
+                onChanged: (i) => setState(() => _filter = i),
               ),
-          ],
+              const SizedBox(height: 16),
+              if (orders.isEmpty)
+                AppCard(
+                  child: Text('No orders here yet.', style: context.tBody),
+                ),
+              for (final order in orders) _OrderCard(order: order),
+            ],
           ),
         );
       },
+    );
+  }
+}
+
+/// Same layout as the owner and rider order cards.
+class _OrderCard extends StatelessWidget {
+  const _OrderCard({required this.order});
+
+  final Order order;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => OrderDetailScreen(order: order),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  order.itemLabel,
+                  style: context.tTitle.copyWith(fontSize: 15),
+                ),
+              ),
+              StatusChip.forOrder(order.status),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${order.id} · ${dayLabel(order.createdAt)} · ${order.payment.shortLabel}',
+            style: context.tBody.copyWith(
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+            ),
+          ),
+          const Divider(height: 24),
+          Row(
+            children: [
+              const Icon(
+                LucideIcons.clock,
+                size: 15,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  order.schedule,
+                  style: context.tBody.copyWith(fontSize: 12),
+                ),
+              ),
+              Text(
+                peso(order.total),
+                style: context.tTitle.copyWith(
+                  fontSize: 18,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          ),
+          if (!order.isActive) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => OrderScreen(
+                      initialProduct: order.product,
+                      initialQty: order.quantity,
+                    ),
+                  ),
+                ),
+                icon: const Icon(LucideIcons.rotateCcw, size: 16),
+                label: const Text('Reorder'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  side: const BorderSide(color: AppColors.primary),
+                  minimumSize: const Size(0, 40),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
