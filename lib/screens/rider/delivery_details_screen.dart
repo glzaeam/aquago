@@ -14,6 +14,11 @@ import '../../widgets/info_row.dart';
 import '../../widgets/initials_avatar.dart';
 import '../../widgets/status_chip.dart';
 import 'proof_of_delivery_screen.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../core/map/map_config.dart';
+import '../../services/location_service.dart';
+import '../../widgets/map/aqua_map.dart';
 
 class DeliveryDetailsScreen extends StatefulWidget {
   const DeliveryDetailsScreen({super.key, required this.order});
@@ -26,6 +31,53 @@ class DeliveryDetailsScreen extends StatefulWidget {
 
 class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
   bool _working = false;
+  LatLng? _riderPosition;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRiderPosition();
+  }
+
+  Future<void> _loadRiderPosition() async {
+    final permission = await LocationService.instance.ensurePermission();
+    if (!mounted || permission != LocationPermissionResult.granted) return;
+    try {
+      final position = await LocationService.instance.currentPosition();
+      if (mounted && position != null) {
+        setState(() => _riderPosition = position);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _navigate(Order order) async {
+    Uri uri;
+    if (order.hasDeliveryPin) {
+      final lat = order.deliveryLat!;
+      final lng = order.deliveryLng!;
+      uri = Uri.parse(
+        'geo:$lat,$lng?q=$lat,$lng(${Uri.encodeComponent(order.customerName)})',
+      );
+    } else {
+      uri = Uri.parse(
+        'geo:0,0?q=${Uri.encodeComponent(order.address)}',
+      );
+    }
+    var launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!launched && order.hasDeliveryPin) {
+      final lat = order.deliveryLat!;
+      final lng = order.deliveryLng!;
+      launched = await launchUrl(
+        Uri.parse(
+          'https://www.openstreetmap.org/?mlat=$lat&mlon=$lng#map=18/$lat/$lng',
+        ),
+        mode: LaunchMode.externalApplication,
+      );
+    }
+    if (!launched && mounted) {
+      showToast(context, 'Could not open a maps app.');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +110,57 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
                         children: [
                           Text(order.customerName, style: context.tTitle),
                           Text(order.phone, style: context.tBody),
+                        ],
+                      ),
+                    ),
+                    AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            order.hasDeliveryPin
+                                ? 'Delivery pin'
+                                : 'No pin, using the address',
+                            style: context.tTitle,
+                          ),
+                          const SizedBox(height: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: AquaMap(
+                              height: 220,
+                              center: order.hasDeliveryPin
+                                  ? LatLng(order.deliveryLat!, order.deliveryLng!)
+                                  : MapConfig.defaultCenter,
+                              zoom: 15,
+                              fitPoints: [
+                                if (order.hasDeliveryPin)
+                                  LatLng(order.deliveryLat!, order.deliveryLng!),
+                                ?_riderPosition,
+                              ],
+                              interactive: false,
+                              markers: [
+                                if (order.hasDeliveryPin)
+                                  AquaMapMarker(
+                                    point:
+                                        LatLng(order.deliveryLat!, order.deliveryLng!),
+                                    icon: LucideIcons.mapPin,
+                                    color: AppColors.primary,
+                                  ),
+                                if (_riderPosition != null)
+                                  AquaMapMarker(
+                                    point: _riderPosition!,
+                                    icon: LucideIcons.motorbike,
+                                    color: AppColors.success,
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          CustomButton(
+                            label: 'Navigate',
+                            icon: LucideIcons.navigation,
+                            onPressed: () => _navigate(order),
+                          ),
                         ],
                       ),
                     ),

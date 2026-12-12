@@ -13,6 +13,8 @@ import '../../widgets/section_header.dart';
 import '../../widgets/status_chip.dart';
 import '../../widgets/store_stream_state.dart';
 import 'delivery_details_screen.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../services/live_tracking_service.dart';
 
 class AssignedDeliveriesScreen extends StatefulWidget {
   const AssignedDeliveriesScreen({super.key});
@@ -64,6 +66,46 @@ class _AssignedDeliveriesScreenState extends State<AssignedDeliveriesScreen> {
                       ),
                     ),
                   ),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          children: [
+            const PageTitle('Deliveries'),
+            AnimatedBuilder(
+              animation: LiveTrackingService.instance,
+              builder: (context, _) {
+                final tracking = LiveTrackingService.instance;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: AppCard(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            tracking.sharingEnabled && tracking.sharingCount > 0
+                                ? 'Sharing live location for ${tracking.sharingCount} deliveries'
+                                : 'Location is off: customers cannot see where you are',
+                            style: context.tBody,
+                          ),
+                        ),
+                        if (!tracking.sharingEnabled)
+                          TextButton(
+                            onPressed: () => tracking.enable(),
+                            child: const Text('Enable'),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+            if (preparing.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: FilledButton.icon(
+                  onPressed: _startingTrip
+                      ? null
+                      : () => _startTrip(context, preparing),
+                  icon: const Icon(LucideIcons.truck),
+                  label: Text('Start trip (${preparing.length} orders)'),
                 ),
               if (orders.isEmpty)
                 AppCard(
@@ -139,6 +181,34 @@ class _DeliveryCard extends StatelessWidget {
 
   final Order order;
 
+  Future<void> _navigate(BuildContext context) async {
+    Uri uri;
+    if (order.hasDeliveryPin) {
+      final lat = order.deliveryLat!;
+      final lng = order.deliveryLng!;
+      uri = Uri.parse(
+        'geo:$lat,$lng?q=$lat,$lng(${Uri.encodeComponent(order.customerName)})',
+      );
+    } else {
+      uri = Uri.parse('geo:0,0?q=${Uri.encodeComponent(order.address)}');
+    }
+    var launched =
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!launched && order.hasDeliveryPin) {
+      final lat = order.deliveryLat!;
+      final lng = order.deliveryLng!;
+      launched = await launchUrl(
+        Uri.parse(
+          'https://www.openstreetmap.org/?mlat=$lat&mlon=$lng#map=18/$lat/$lng',
+        ),
+        mode: LaunchMode.externalApplication,
+      );
+    }
+    if (!launched && context.mounted) {
+      showToast(context, 'Could not open a maps app.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppCard(
@@ -199,10 +269,7 @@ class _DeliveryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: () => showToast(
-                    context,
-                    'Opening directions to ${order.address}…',
-                  ),
+                  onPressed: () => _navigate(context),
                   icon: const Icon(LucideIcons.navigation, size: 18),
                   label: const Text('Navigate'),
                   style: FilledButton.styleFrom(

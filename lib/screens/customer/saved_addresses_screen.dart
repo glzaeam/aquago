@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,8 +7,8 @@ import '../../models/saved_address.dart';
 import '../../services/address_service.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/custom_text_field.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/text_styles.dart';
+import '../../widgets/choice_tile.dart';
+import 'map_picker_screen.dart';
 
 class SavedAddressesScreen extends StatefulWidget {
   const SavedAddressesScreen({super.key});
@@ -25,6 +26,10 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
     );
     var label = existing?.label ?? 'Home';
     var saving = false;
+    LatLng? pin = existing?.latitude != null &&
+            existing?.longitude != null
+        ? LatLng(existing!.latitude!, existing.longitude!)
+        : null;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -49,6 +54,21 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
               ),
               const SizedBox(height: 12),
               CustomTextField(label: 'Address', controller: addressController),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: () async {
+                  final result = await Navigator.of(dialogContext).push<LatLng>(
+                    MaterialPageRoute(
+                      builder: (_) => MapPickerScreen(initial: pin),
+                    ),
+                  );
+                  if (result != null) {
+                    setDialogState(() => pin = result);
+                  }
+                },
+                icon: const Icon(Icons.location_on),
+                label: Text(pin == null ? 'Set pin' : 'Pin added'),
+              ),
             ],
           ),
           actions: [
@@ -71,6 +91,8 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                             uid: uid,
                             label: label,
                             address: address,
+                            latitude: pin?.latitude,
+                            longitude: pin?.longitude,
                           );
                         } else {
                           await AddressService.instance.update(
@@ -81,8 +103,8 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                               address: address,
                               isDefault: existing.isDefault,
                               createdAt: existing.createdAt,
-                              latitude: existing.latitude,
-                              longitude: existing.longitude,
+                              latitude: pin?.latitude,
+                              longitude: pin?.longitude,
                             ),
                           );
                         }

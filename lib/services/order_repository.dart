@@ -83,6 +83,41 @@ class OrderRepository {
         return data == null ? null : _normalizeMap(data);
       });
 
+  Stream<Map<String, dynamic>?> watchLiveLocation(String orderId) =>
+      _db.collection('liveLocations').doc(orderId).snapshots().map((snapshot) {
+        final data = snapshot.data();
+        return data == null ? null : _normalizeMap(data);
+      });
+
+  Stream<List<Map<String, dynamic>>> watchLiveLocations() =>
+      _db.collection('liveLocations').snapshots().map(
+            (snapshot) => snapshot.docs
+                .map((document) => _normalizeMap({
+                      ...document.data(),
+                      'orderId': document.id,
+                    }))
+                .toList(growable: false),
+          );
+
+  Future<void> updateLiveLocation({
+    required String orderId,
+    required String riderUid,
+    required double latitude,
+    required double longitude,
+    double? accuracy,
+  }) async {
+    await _db.collection('liveLocations').doc(orderId).set({
+      'riderUid': riderUid,
+      'location': GeoPoint(latitude, longitude),
+      'updatedAt': FieldValue.serverTimestamp(),
+      ...accuracy == null ? const <String, dynamic>{} : {'accuracy': accuracy},
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> deleteLiveLocation(String orderId) async {
+    await _db.collection('liveLocations').doc(orderId).delete();
+  }
+
   Future<Order> createOrder({
     required UserProfile user,
     required Product product,
@@ -93,6 +128,8 @@ class OrderRepository {
     required int unitPrice,
     required int deliveryFee,
     DateTime? scheduledStart,
+    double? deliveryLat,
+    double? deliveryLng,
   }) => _withFriendlyErrors(() async {
     _requireRole(user, UserRole.customer);
     if (quantity < 1 || address.trim().isEmpty) {
@@ -124,6 +161,8 @@ class OrderRepository {
         schedule: schedule,
         scheduledStart: scheduledStart,
         createdAt: now,
+        deliveryLat: deliveryLat,
+        deliveryLng: deliveryLng,
       )..timeline[OrderStatus.pending] = now;
 
       transaction.set(counters, {'next': next + 1}, SetOptions(merge: true));

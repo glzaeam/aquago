@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aquago/models/order.dart';
 import 'package:aquago/models/product.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 
 void main() {
   group('Order Firestore mapping', () {
@@ -105,6 +106,47 @@ void main() {
       expect(order.timeline, isEmpty);
       expect(order.unitPrice, kProducts.first.price);
       expect(order.deliveryFee, kDeliveryFee);
+    });
+
+    test('round trips a deliveryLocation GeoPoint', () {
+      final order = Order(
+        id: 'AG-0043',
+        customerName: 'Pinned Customer',
+        phone: '',
+        address: 'Pinned address',
+        product: kProducts.first,
+        quantity: 1,
+        payment: PaymentMethod.cash,
+        schedule: 'Today',
+        createdAt: DateTime(2026, 4, 12),
+        deliveryLat: 7.0731,
+        deliveryLng: 125.6128,
+      );
+
+      final map = order.toMap();
+      expect(map['deliveryLocation'], isA<GeoPoint>());
+      final restored = Order.fromMap(map);
+      expect(restored.hasDeliveryPin, isTrue);
+      expect(restored.deliveryLat, 7.0731);
+      expect(restored.deliveryLng, 125.6128);
+    });
+
+    test('orders without a pin remain valid', () {
+      final order = Order(
+        id: 'AG-0044',
+        customerName: 'No Pin',
+        phone: '',
+        address: 'Address only',
+        product: kProducts.first,
+        quantity: 1,
+        payment: PaymentMethod.cash,
+        schedule: 'Today',
+        createdAt: DateTime(2026, 4, 12),
+      );
+
+      final map = order.toMap();
+      expect(map.containsKey('deliveryLocation'), isFalse);
+      expect(Order.fromMap(map).hasDeliveryPin, isFalse);
     });
   });
 }

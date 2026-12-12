@@ -19,6 +19,9 @@ import 'assigned_station_screen.dart';
 import 'delivery_details_screen.dart';
 import 'rider_contact_screen.dart';
 
+import 'package:firebase_auth/firebase_auth.dart';
+import '../../services/live_tracking_service.dart';
+
 class RiderHomeScreen extends StatelessWidget {
   const RiderHomeScreen({super.key});
 
@@ -87,6 +90,57 @@ class RiderHomeScreen extends StatelessWidget {
                   context,
                   onDuty: onDuty,
                   hasActiveDelivery: hasActiveDelivery,
+              AnimatedBuilder(
+                animation: LiveTrackingService.instance,
+                builder: (context, _) {
+                  final tracking = LiveTrackingService.instance;
+                  return AppCard(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            tracking.sharingEnabled && tracking.sharingCount > 0
+                                ? 'Sharing live location for ${tracking.sharingCount} deliveries'
+                                : 'Location is off: customers cannot see where you are',
+                            style: context.tBody,
+                          ),
+                        ),
+                        if (!tracking.sharingEnabled)
+                          TextButton(
+                            onPressed: () async {
+                              await tracking.enable();
+                            },
+                            child: const Text('Enable'),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: ActionChip(
+                  avatar: Icon(
+                    onDuty ? LucideIcons.circleCheck : LucideIcons.circle,
+                    size: 18,
+                  ),
+                  label: Text(onDuty ? 'On duty' : 'Off duty'),
+                  onPressed: () async {
+                    if (onDuty && hasActiveDelivery) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Cannot go off duty while you have active deliveries.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                    final uid = FirebaseAuth.instance.currentUser?.uid;
+                    if (uid == null) return;
+                    await UserSettingsService.instance.setOnDuty(uid, !onDuty);
+                  },
                 ),
               ),
               const SizedBox(height: 4),

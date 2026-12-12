@@ -48,6 +48,8 @@ class StationSettings {
     required this.products,
     required this.deliveryFee,
     required this.freeDeliveryMinGallons,
+    this.latitude,
+    this.longitude,
   });
 
   final String name;
@@ -58,6 +60,8 @@ class StationSettings {
   final List<StationProduct> products;
   final int deliveryFee;
   final int freeDeliveryMinGallons;
+  final double? latitude;
+  final double? longitude;
 
   StationSettings copyWith({
     String? name,
@@ -68,6 +72,8 @@ class StationSettings {
     List<StationProduct>? products,
     int? deliveryFee,
     int? freeDeliveryMinGallons,
+    double? latitude,
+    double? longitude,
   }) => StationSettings(
     name: name ?? this.name,
     address: address ?? this.address,
@@ -78,6 +84,8 @@ class StationSettings {
     deliveryFee: deliveryFee ?? this.deliveryFee,
     freeDeliveryMinGallons:
         freeDeliveryMinGallons ?? this.freeDeliveryMinGallons,
+    latitude: latitude ?? this.latitude,
+    longitude: longitude ?? this.longitude,
   );
 
   factory StationSettings.safeDefaults() {
@@ -106,6 +114,8 @@ class StationSettings {
       ],
       deliveryFee: kDeliveryFee,
       freeDeliveryMinGallons: kFreeDeliveryGallons,
+      latitude: null,
+      longitude: null,
     );
   }
 
@@ -143,6 +153,8 @@ class StationSettings {
       freeDeliveryMinGallons:
           (json['freeDeliveryMinGallons'] as num?)?.toInt() ??
           kFreeDeliveryGallons,
+      latitude: (json['latitude'] as num?)?.toDouble(),
+      longitude: (json['longitude'] as num?)?.toDouble(),
     );
   }
 
@@ -155,6 +167,8 @@ class StationSettings {
     'products': products.map((value) => value.toJson()).toList(growable: false),
     'deliveryFee': deliveryFee,
     'freeDeliveryMinGallons': freeDeliveryMinGallons,
+    if (latitude != null) 'latitude': latitude,
+    if (longitude != null) 'longitude': longitude,
   };
 
   bool isOpenAt(DateTime time) {

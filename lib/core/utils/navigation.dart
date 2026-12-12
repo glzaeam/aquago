@@ -4,6 +4,7 @@ import '../../services/auth_service.dart';
 import '../../screens/auth/login_screen.dart';
 import '../../services/station_settings_service.dart';
 import '../../services/user_settings_service.dart';
+import '../../services/live_tracking_service.dart';
 
 /// Clears the navigation stack and returns to the login screen.
 Future<void> logout(BuildContext context) async {
@@ -15,6 +16,7 @@ Future<void> logout(BuildContext context) async {
   }
   await UserSettingsService.instance.clear();
   StationSettingsService.instance.stop();
+  LiveTrackingService.instance.stop();
   if (!context.mounted) return;
   Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
     MaterialPageRoute<void>(builder: (_) => const LoginScreen()),

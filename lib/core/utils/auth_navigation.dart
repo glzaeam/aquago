@@ -9,6 +9,7 @@ import '../../screens/rider/rider_shell.dart';
 import '../../screens/shared/profile_completion_screen.dart';
 import '../../services/station_settings_service.dart';
 import '../../services/user_settings_service.dart';
+import '../../services/live_tracking_service.dart';
 
 Future<void> openProfileSession(
   BuildContext context,
@@ -16,6 +17,9 @@ Future<void> openProfileSession(
   bool clearStack = false,
 }) async {
   await AppStore.instance.start(profile);
+  if (profile.role == UserRole.rider) {
+    LiveTrackingService.instance.start(AppStore.instance);
+  }
   if (!context.mounted) return;
   await UserSettingsService.instance.start(profile.uid);
   if (!context.mounted) return;

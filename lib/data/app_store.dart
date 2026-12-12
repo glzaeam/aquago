@@ -244,6 +244,8 @@ class AppStore extends ChangeNotifier {
     required String schedule,
     required PaymentMethod payment,
     DateTime? scheduledStart,
+    double? deliveryLat,
+    double? deliveryLng,
   }) async {
     final user = _requireUser();
     final settings = StationSettingsService.instance.settings;
@@ -272,6 +274,8 @@ class AppStore extends ChangeNotifier {
       unitPrice: snappedProduct.price,
       deliveryFee: snappedFee,
       scheduledStart: scheduledStart,
+      deliveryLat: deliveryLat,
+      deliveryLng: deliveryLng,
     );
     final streamedOrder = _ordersById[order.id];
     if (streamedOrder == null) {

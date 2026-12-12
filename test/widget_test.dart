@@ -103,6 +103,8 @@ class _TestOrderRepository extends OrderRepository {
     required int unitPrice,
     required int deliveryFee,
     DateTime? scheduledStart,
+    double? deliveryLat,
+    double? deliveryLng,
   }) async {
     final now = DateTime.now();
     return Order(
@@ -160,6 +162,8 @@ class _RacingOrderRepository extends OrderRepository {
     required int unitPrice,
     required int deliveryFee,
     DateTime? scheduledStart,
+    double? deliveryLat,
+    double? deliveryLng,
   }) {
     final now = DateTime.now();
     _orders.add([streamedOrder]);
