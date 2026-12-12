@@ -311,70 +311,138 @@ class _NextStopCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.primary,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(24),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      order.customerName,
-                      style: context.tTitle.copyWith(
-                        color: Colors.white,
-                        fontSize: 17,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    order.id,
-                    style: context.tBody.copyWith(
-                      color: AppColors.onPrimarySoft,
-                    ),
-                  ),
-                ],
+        child: Stack(
+          children: [
+            const Positioned(
+              right: -14,
+              top: -14,
+              child: Icon(
+                LucideIcons.droplet,
+                size: 120,
+                color: Color(0x1FFFFFFF),
               ),
-              const SizedBox(height: 10),
-              _HeroLine(LucideIcons.mapPin, order.address),
-              const SizedBox(height: 4),
-              _HeroLine(LucideIcons.package, '${order.quantity} gallons'),
-              const SizedBox(height: 16),
-              Row(
+            ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0x26FFFFFF),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          order.status.label,
+                          style: context.tBody.copyWith(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        order.id,
+                        style: context.tBody.copyWith(
+                          color: AppColors.onPrimarySoft,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
                   Text(
-                    peso(order.total),
+                    order.customerName,
                     style: context.tTitle.copyWith(
                       color: Colors.white,
-                      fontSize: 18,
+                      fontSize: 22,
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(height: 12),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
+                      color: const Color(0x1FFFFFFF),
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Text(
-                      'View details',
-                      style: context.tTitle.copyWith(
-                        color: AppColors.primaryDark,
+                    child: Column(
+                      children: [
+                        _HeroLine(LucideIcons.mapPin, order.address),
+                        const SizedBox(height: 8),
+                        _HeroLine(
+                          LucideIcons.package,
+                          '${order.quantity} gallons · ${order.payment.shortLabel}',
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          child: Divider(height: 1, color: Color(0x33FFFFFF)),
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Total',
+                                style: context.tBody.copyWith(
+                                  color: AppColors.onPrimarySoft,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              peso(order.total),
+                              style: context.tTitle.copyWith(
+                                color: Colors.white,
+                                fontSize: 22,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'View details',
+                            style: context.tTitle.copyWith(
+                              color: AppColors.primaryDark,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Icon(
+                            LucideIcons.arrowRight,
+                            size: 16,
+                            color: AppColors.primaryDark,
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -392,12 +460,12 @@ class _HeroLine extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 15, color: AppColors.onPrimarySoft),
-        const SizedBox(width: 6),
+        Icon(icon, size: 16, color: AppColors.onPrimarySoft),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(
             text,
-            style: context.tBody.copyWith(color: AppColors.onPrimarySoft),
+            style: context.tBody.copyWith(color: Colors.white),
           ),
         ),
       ],
